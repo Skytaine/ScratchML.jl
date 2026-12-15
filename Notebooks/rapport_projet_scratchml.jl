@@ -4,16 +4,43 @@ try; import KaimonSlate; catch; error("This is a Kaimon Slate notebook — runni
 @md"""
 # ScratchML.jl : développement d'un package de machine learning en Julia
 ### Rapport sur l'évolution du projet
-Erwan PROUST, Prénom NOM, Prénom NOM · Master 1 SSD · Date
+<<<<<<< Updated upstream
+Erwan PROUST, Messan TOUTOU, Mathéo WELLECAN · Master 1 SSD · 13/12/2026
 
 
+=======
+Erwan PROUST, Messan TOUTOU, Mathéo WELLECAN· Master 1 SSD · Date
+>>>>>>> Stashed changes
 """
+
+#%% code id=Packages_pour_les_tests
+using ScratchML
+using DataFrames
+using CSV
+using BenchmarkTools
+using MLJ
+
+#%% code id=Chargement_du_jeu_de_donnes
+df = CSV.read("data/Titanic_propre.csv",DataFrame)
+
+#%% code id=Separation_du_jeu_de_donnees
+TARGET = df.Survived
+Features = select(df, Not(:Survived))
+(X_train, X_test), (y_train, y_test) = partition(
+    (Features,TARGET),
+    0.8,
+    multi=true,
+    shuffle=true,
+    rng=42
+)
 
 #%% md id=Intro
 @md"""
 ## 1. Contexte et objectifs
  
-**Objectif du projet**  : coder de zéro un package de machine learning similaire à `MLJ.jl`, puis **comparer** les modèles codés à ceux fournis par `MLJ.jl`.
+**Objectif du projet**  : L'objectif de ce projet est de coder trois algorithmes de classification de Machine Learning en julia, d'évaluer ces algorithmes sur leurs performances de prédictions et de comparer les performances de prédictions de ces algorithmes à ceux qui sont déjà présents dans MLJ.jl
+
+Les Trois algorithmes qui seront implémentés dans le cadre de ce projet sont : ArbreDecision,K-Means et l'algorithme de régression logistique
  
  
 | Livrable | Où le trouver |
@@ -30,14 +57,14 @@ Erwan PROUST, Prénom NOM, Prénom NOM · Master 1 SSD · Date
 | Membre | Modèle | Fichiers principaux |
 |---|---|---|
 | *Erwan PROUST* | K-Means | `src/kmean.jl`, `Exemples/TestKmean.jl` |
-| *Prénom NOM* | Arbre de décision | `src/ArbreDecision.jl`, `Notebooks/NotebookArbreDecision.jl` |
-| *Prénom NOM* | Régression logistique | `Exemples/test_log_reg.jl` |
+| *Messan TOUTOU* | Arbre de décision | `src/ArbreDecision.jl`, `Notebooks/NotebookArbreDecision.jl/TestData.jl` |
+| *Mathéo WELLECAN* | Régression logistique | `Exemples/test_log_reg.jl` |
 
-Nous avons travaillé avec Git et GitHub, par branches et pull requests.
+Nous avons travaillé avec Git et GitHub, par branches et pull requests.Chacun des membres du groupe à développé un modèle et à réalisé les tests sur sont modèle
 
 ### Chronologie
 
-Extrait de l'historique du dépôt (*à compléter et vérifier avec `git log --oneline --date=short`*) :
+Extrait de l'historique du dépôt 
 
 | Date | Événement |
 |---|---|
@@ -66,9 +93,66 @@ K-Means est non supervisé (pas de `y`), l'arbre de décision et la régression 
 
 """
 
+#%% md id=605a5f
+@md"""
+## 4 - Développement de l'arbre de décision
+
+Dans cette partie , l'objectif est de redévelopper l'algorithme de CART qui sert de base pour faire des prédictions avec l'arbre de décision.
+
+Pour développer cet algortihme ; plusieurs sous algorithmes ont été développés pour alléger l'algortihme l'algorithme de CART final et l'algorithme de prédiction.
+Tout d'abord on a commencé par développer la fonction gini et giniG qui sont des fonctions qui serviront après à la création de la fonction inpureteGini qui sert de base pour juger si une séparation de la variable cible à un seuil donné est bonne ou pas . Une séparation à un seuil est donc d'autant plus bonne qu'une autre si et seulement si la valeur de impureteGini est faible. Ensuite on a implémenté la fonction meilleure_colonne qui étant donné une matrice de variable explicative et un vecteur de varibale à expliquer retourne l'indice de la de la meilleure colonne ainsi que le meilleur seuil de subdivision obtenu.
+La construction de l'arbre se fait de façon récursive en parcourant les colonnes de la matrice des variables explicatives en choisissant à chaque étape , la meilleure colonne,le meilleur et donc à faire les meilleurs subdivisions pour chaque étapes.
+Après la phase développement ; une partie a été consacré à la partie optimisation où les complexités en temps et en mémoire de quelques fonctions ont été améliorés(les tests sur les amélioration se feront dans la prochaine section pour notamment avec la bibliothèque BenchmarkTools).Après cette étapes , des prédictions ont été faites l'abre de décision otpimisée et une analye des performances de prédiction de l'arbre de décision a été faites.Et pour finir une comparaison simple sur les critères d'évaluation de algorithme de classification a été faite avec l'arbre de Décision 
+"""
+
+#%% code id=a9add3
+println(@btime ScratchML.construire_arbre(Matrix{Float64}(X_train),y_train))
+println(@btime ScratchML.construire_arbreO(Matrix{Float64}(X_train),y_train))
+
+#%% md id=a67bf5
+@md"""
+Après optimisation ; on observe une nette amélioration des performances en temps et en mémoire de de l'algorithme d'entrainnement du modèle(de construction de l'arbre)
+"""
+
+#%% code id=7e6f97
+Arbre_test = ScratchML.construire_arbreO(Matrix{Float64}(X_train),y_train)
+
+y_pred = ScratchML.predire(Arbre_test,Matrix{Float64}(X_test))
+
+function evaluation_model(y1::AbstractVector,y2::AbstractVector)
+
+    println("ACCURACY-->",Accuracy()(y1,y2))
+    println("RECALL-->",TruePositiveRate(levels=[0,1])(y1,y2),)
+    println("F1-SCORE-->",FScore(levels=[0,1])(y1,y2))
+
+end
+
+evaluation_model(y_pred,y_test)
+
+#%% md id=0a5097
+@md"""
+Maintenant que notre modèle cré a été evaluation ; on va passer au test avec le même modèle implé
+"""
+
+#%% code id=389d15
+using MLJDecisionTreeInterface
+modele = DecisionTreeClassifier()
+y_train_julia = coerce(y_train, Multiclass)
+y_test_julia = coerce(y_test, Multiclass)
+mach = machine(modele,X_train,y_train_julia)
+ScratchML.fit!(mach)
+y_pred_julia = predict_mode(mach, X_test)
+
+evaluation_model(y_pred_julia,y_test)
+
+#%% md id=238930
+@md"""
+Pour finir le développement de ce premier modèle ; on peut remarquer que les résultats de performances du modèle
+"""
+
 #%% md id=km_intro
 @md raw"""
-## 4. K-Means : de l'idée au code
+## 5. K-Means : de l'idée au code
 
 **Principe.** K-Means regroupe $n$ observations en $k$ groupes en minimisant l'inertie intra-classe $J = \sum_{j}\sum_{x_i \in S_j} \| x_i - c_j \|^2$. L'algorithme de Lloyd [@lloyd1982] alterne l'**affectation** de chaque point au centroïde le plus proche et la **mise à jour** de chaque centroïde par la moyenne de son groupe. $J$ décroît à chaque étape : l'algorithme converge vers un minimum local qui dépend de l'initialisation, d'où k-means++ [@arthur2007].
 
@@ -85,10 +169,6 @@ K-Means est non supervisé (pas de `y`), l'arbre de décision et la régression 
 
 
 """
-
-#%% code id=setup
-using Random, Statistics
-using CairoMakie
 
 #%% md id=distance_txt
 @md"""
@@ -242,7 +322,7 @@ end;
 
 #%% md id=journal
 @md"""
-## 5. Évolution du développement : erreurs rencontrées et leçons
+## 6. Évolution du développement : erreurs rencontrées et leçons
 
 Voici les principaux obstacles du développement de K-Means.
 
@@ -260,7 +340,7 @@ Voici les principaux obstacles du développement de K-Means.
 
 #%% md id=cmp_intro
 @md"""
-## 6. Comparaison avec MLJ.jl : `fit!` et `predict`
+## 7. Comparaison avec MLJ.jl : `fit!` et `predict`
 
 On compare notre `KMeansModel` au `KMeans` de MLJ (`Clustering.jl` via `MLJClusteringInterface`) sur les **mêmes données** et avec le **même `k`**, uniquement sur les deux fonctions communes :
 
@@ -278,7 +358,7 @@ import ScratchML
 
 #%% code id=cmp_data
 import MLJ, MLJClusteringInterface
-
+using Random
 KMeansMLJ = MLJClusteringInterface.KMeans   # le K-Means de MLJ
 
 # trois nuages gaussiens en 2D : 300 points pour l'entraînement, 60 nouveaux pour la prédiction
@@ -336,7 +416,8 @@ lab_mlj = MLJ.report(mach_mlj).assignments;
 """
 
 #%% code id=cmp_predict
-pred_nous = predict(m_nous, X_new);
+pred_nous = ScratchML.predict(m_nous, X_new);
+
 pred_mlj  = MLJ.int(MLJ.predict(mach_mlj, Xtab_new));
 
 #%% code id=cmp_resultats
@@ -352,58 +433,106 @@ resultats = (
 **Lecture.** Sur ce jeu de données, notre `fit!` et notre `predict` donnent exactement les mêmes résultats que ceux de MLJ : la même inertie (706,56), et un indice de Rand ajusté de 1 aussi bien sur les données d'entraînement que sur 60 nouveaux points. Les deux implémentations aboutissent donc à la même partition. Ce résultat est obtenu avec une graine fixée et des groupes bien séparés ; avec d'autres graines ou des groupes plus proches, l'initialisation pourrait mener à un autre minimum local, sans que ce soit une erreur de code.
 """
 
-#%% md id=arbre
-@md"""
-## 7. Arbre de décision
-
-
-"""
-
 #%% md id=logreg
-@md"""
-## 8. Régression logistique  
-  
-Pour coder la régression logistique j'ai créer un objet de type `LogReg` qui hérite du type `AbstractModel` et qui contient les paramètres nécéssaires au modèle:  
-1. `weight` est le vecteur de poids du modèle.  
-2. Les 3 autres paramètres `max_iter`, `tol` et `lr` servent à faire la descente de gradient pour calculer le maximum de vraisemblance et entrainer le modèle.  
+@md raw"""
+## 8. La regression logistique
 
-Le code de la Régréssion logistique se sépare en 2 parties: les fonctions internes qui n'on pas vocation à être employé en dehors du package et les fonctions `fit!` et `predict` qui seront utilisable quand on utilise `using ScratchML`.
+On veut expliquer une variable binaire Y=0 ou 1 par $n$ variables explicatives $(X_1,\dots,X_n)$.   
+   
+Pour ça on note 
+$$p=P(Y=1|X)$$
+et on introduit le LOGIT de p
+$$ LOGIT (p)=ln(\frac{p}{1-p}). $$
+
+Pour une réalistation $x=(x_1,\dots,x_n)$  
+On approche le LOGIT par 
+$$  ln(\frac{p}{1-p})=a_0+a_1x_1+\dots+a_nx_n$$
+et en inversant on obtient une formule pour p,
+$$ \sigma(x)=p=\frac{1}{1+e^{-(a_0+a_1x_1+\dots+a_nx_n)}}. $$
+On veut estimer le vecteur $a=(a_0,\dots,a_n)$ par le maximum de vraisemblance.
+
+# Visualisation
+On a la fonction sigmoïde en bleu et notre seuil en rouge.   
+Les points représente une prédiction de la classe d'une ligne :  
+Au dessus du seuil -> classe 1   
+En dessous -> classe 0   
+Les points coïncide lorsque les coefficent a_0, a_a, a_F, a_H sont au valeurs de a_réel  
+$$a_{réel}=[-1,-0.3,-0.2,0.9]. $$
+# Plan du programme
+On s'inspire du [code python d'une régression logistique](https://www.kaggle.com/code/fareselmenshawii/logistic-regression-from-scratch#Model).   
+Fonction :   
+1)LogReg(a) regression logistique avec vecteur a fixée   
+2)Fit(DataFrame ou un duo var explicative et var a expliquer,LogReg)->fonction LogReg avec vecteur a optimisé par max vraisemblance    
+3)Predict(DataFrame ou vecteur,LogReg) a chaque ligne d'un dataframe donne le résultat de la regression logistique entrainée.  
+
+
+# LogReg
+mutable struct LogReg contenant un vecteur réel
+
+# Fit(Data,LogReg)
+Le Data contient les variables explicative X et la variable a expliquer Y.  
+Calcul du maximum de vraisemblance (descente de gradient)
 """
 
-#%% md id=c4f196
-@md"""
-### 8.1 Fonction internes à la régréssion logistiques
+#%% code id=c1fad9
+using DataFrames
+using MLJ
+using ScratchML
 
-Pour les fonctions internes, il n'y as pas de beaucoup de chose à dire qui diffère du Python à l'exception de la fonction `ajout_col_1`.
-```
-function ajout_col_1(X::AbstractMatrix)
-    Xb = hcat(ones(size(X, 1)), X)
-    return Xb
-end
+#On utilise MLJ pour faire un dataset artificiel pour la régression logistique
+n=200
+p=2
 
-function ajout_col_1(X::AbstractDataFrame)
-    X=Matrix(X)
-    return ajout_col_1(X)
-end
-```
+centre=[-10 -10; 10 10]
 
-Cette fonction utilise du single dispacthing pour gérer le cas de l'utilisation d'une Matrice ou d'un DataFrame dans la fonction `fit!` tous en ajoutant une colonne de 1 dans les données qui servent à calculer le coefficient constant (l'Intercept) dans le vecteur `weight`.  
-Son fonctionnement est simple, si X est une Matrice `ajout_col_1(X)` ajoute la colonne de 1 et si X est un DataFrame `ajout_col_1(X)` le convertit en Matrice puis réapplique la fonction `ajout_col_1(X)` à la matrice obtenu pour aboutir au premier cas.
+X_mat, y = make_blobs(n, p; centers=centre, as_table=false)
 
-Les autres fonctions internes `sigm`, `logvrai` et `gradient` font dans l'ordre calculer la sigmoide $\frac{1}{1+e^{-a}}$ pour un réel $a$, calcul la fonction de vraisemblance spécifique au cas de la régréssion logistique et enfin calcule le gradient que l'on minimisera pour entrainer le modèle.
-"""
 
-#%% md id=ba4cf2
-@md"""
-### 8.2 Fonction `fit!` et `predict` pour la régression logistique
+model=LogReg()
 
-Ces deux fonctions sont l'utilisation du multiple dispatching dans ce projet.  
+ScratchML.fit!(model,X_mat,y .- 1)
 
-La fonction `fit!` appliquer à un objet de type `LogReg`, une Matrice ou DataFrame $X$ et un vecteur $y$ fera une descente de gradient pour optimiser les coefficients du modèle. 
-Quand à la fonction `predict` elle donne la classe la plus probable de chaque indidus des données.  
-On utilise les même nomonclature des fonctions que le package `MLJ.jl` et le multiple dispatching permet de ne pas avoir de problème de conflit.  
+y_pred=ScratchML.predict(model,X_mat)
 
-"""
+#Précision
+println("\nPrécision =",accuracy( y .-1 , y_pred)*100,"%")
+
+println("\nOn a un grande précision quand les centres sont éloignés")
+
+index=Bool.(y .- 1)
+
+echart(series(:scatter,X_mat[index,1],X_mat[index,2]),series(:scatter,X_mat[.!index,1],X_mat[.!index,2]))
+
+#%% code id=dceefb
+using DataFrames
+using MLJ
+using ScratchML
+
+#On utilise MLJ pour faire un dataset artificiel pour la régression logistique
+n=2000
+p=2
+
+centre=[-1 0; 0 1]
+
+X_mat, y = make_blobs(n, p; centers=centre, as_table=false)
+
+
+model=LogReg()
+
+ScratchML.fit!(model,X_mat,y .- 1)
+
+y_pred=ScratchML.predict(model,X_mat)
+
+#Précision
+println("\nPrécision =",accuracy( y .-1 , y_pred)*100,"%")
+
+println("\nOn a une précision plus faible les ensembles se superposent")
+
+index=Bool.(y .- 1)
+
+echart(series(:scatter,X_mat[index,1],X_mat[index,2]),series(:scatter,X_mat[.!index,1],X_mat[.!index,2]))
+
+#%% code id=2ed351
 
 #%% md id=7
 @md"""
@@ -442,23 +571,28 @@ Au-delà du code, nous avons testé des outils vus en cours.
 
 #%% md id=bilan
 @md"""
-## 11. Bilan et suite
+## 11. Bilan 
+Ce premier projet projet rélaisé en julia nous a permis de nous initier à la programmation en julia et aux spécificités que propose ce langage de programmation.Ce projet nous a également appris la manière dont les differents dossiers et fichiers doivent être organisés dans un projet julia.
 
-**Ce que nous retenons.**
+le dossier source(src) contient uniquement les fichiers relatives aux dévéloppements des differentes fonctionalités de notre projet et ce dossier contient surtout un fichier important qui servira à exporter les differentes fonctions et actions qui ont été développées.
 
-- **Sur Julia.** Chaque module a son propre espace de noms (l'erreur `mean not defined in ScratchML`), les noms de types doivent être exacts, et la différence entre un nombre, une liste, une matrice et un générateur explique la plupart de nos erreurs : `size(X, 2)` contre `length(...)`, `mean` contre `mean(..., dims=2)`, `push!` sur une liste et non sur une matrice. Le multiple dispatch rend le code extensible et permet à trois modèles de partager `fit!` et `predict`.
-- **Sur le package.** Il faut séparer les dépendances du package de celles des exemples, éviter les chemins absolus et vérifier l'installation dans un environnement vide pour qu'il fonctionne chez quelqu'un d'autre.
-- **Travail en équipe avec Git.** *À compléter : branches, pull requests, conflits, répartition des tâches.*
+Chaque projet julia dispose de son propre environnement c'est à dire listes des differents package nécessaire à l'exécution de toutes les fonctionnalités développées.Ces package sont dans un fichier particulier(Project.toml) ce qui permet à tout autre utilisateur julia ne disposant du même environnement de recréer un clone de cet environnement afin d'exécuter en local les differentes fonctionalités développées.
+
+Sur le plan applicatif ; ce projet nous a aussi initié au traitement des données sur julia et au machine learning notamment avec la bibliothèque MLJ qui continent les algorithmes prédefinis de classifaction de régression logisitique,K-Means et DecisionTree.Le jeu de données utilisé pour faire les tests provient de Kaggle.com et présente à la base des valeurs manquantes et des colonnes non numériques.Une fois les traitements sur les données réalisées , on a obtenu un jeu de données sans valeurs manquante et prêt à l'emploi.
+
+Pour mener à bien ce projet , on a utilisé des outils de travail collaboratifs et de contrôle de gestion comme git et github qui nous ont permis de gérer tout au long du semestre les differentes version de notre projet de à chaque fois garder la meilleure version.
+
 
 
 """
 
 # ╔═╡ Slate.env · notebook packages (auto-maintained — manage via the package panel)
-#   CairoMakie 13f3f980-e62b-5c42-98c6-ff1f3baf88f0 
-#   Clustering aaaa29a8-35af-508c-8bc3-b662a17a0fe5 
-#   MLJ add582a8-e3ab-11e8-2d5e-e98b27df1bc7 
-#   MLJClusteringInterface d354fa79-ed1c-40d4-88ef-b8c7bd1568af 
+#   CairoMakie  13f3f980-e62b-5c42-98c6-ff1f3baf88f0
+#   Clustering  aaaa29a8-35af-508c-8bc3-b662a17a0fe5
+#   MLJ  add582a8-e3ab-11e8-2d5e-e98b27df1bc7
+#   MLJClusteringInterface  d354fa79-ed1c-40d4-88ef-b8c7bd1568af
 # ╚═╡
 # ╔═╡ Slate.config · per-notebook settings (Settings panel)
 #   docid = 55106b27-b155-45d0-995d-2b574e0477fd
+#   format = 2
 # ╚═╡
